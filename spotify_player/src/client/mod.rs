@@ -638,7 +638,11 @@ impl AppClient {
     /// Get lyrics of a given track, return None if no lyrics is available
     pub async fn lyrics(&self, track_id: TrackId<'static>) -> Result<Option<Lyrics>> {
         let session = self.session().await;
-        let id = librespot_core::spotify_id::SpotifyId::from_uri(&track_id.uri())?;
+        let uri = librespot_core::SpotifyUri::from_uri(&track_id.uri())?;
+        let id = match uri {
+            librespot_core::SpotifyUri::Track { id } => id,
+            _ => anyhow::bail!("Expected track URI, got {uri:?}"),
+        };
         match librespot_metadata::Lyrics::get(&session, &id).await {
             Ok(lyrics) => Ok(Some(lyrics.into())),
             Err(err) => {

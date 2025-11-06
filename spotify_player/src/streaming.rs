@@ -3,7 +3,7 @@ use anyhow::Context;
 use librespot_connect::{ConnectConfig, Spirc};
 use librespot_core::authentication::Credentials;
 use librespot_core::Session;
-use librespot_core::{config::DeviceType, spotify_id};
+use librespot_core::{config::DeviceType, SpotifyUri};
 use librespot_playback::mixer::MixerConfig;
 use librespot_playback::{
     audio_backend,
@@ -85,17 +85,17 @@ impl PlayerEvent {
     }
 }
 
-fn spotify_id_to_playable_id(id: spotify_id::SpotifyId) -> anyhow::Result<PlayableId<'static>> {
-    match id.item_type {
-        spotify_id::SpotifyItemType::Track => {
-            let uri = id.to_uri()?;
-            Ok(TrackId::from_uri(&uri)?.into_static().into())
+fn spotify_id_to_playable_id(uri: SpotifyUri) -> anyhow::Result<PlayableId<'static>> {
+    match uri {
+        SpotifyUri::Track { .. } => {
+            let uri_str = uri.to_uri()?;
+            Ok(TrackId::from_uri(&uri_str)?.into_static().into())
         }
-        spotify_id::SpotifyItemType::Episode => {
-            let uri = id.to_uri()?;
-            Ok(EpisodeId::from_uri(&uri)?.into_static().into())
+        SpotifyUri::Episode { .. } => {
+            let uri_str = uri.to_uri()?;
+            Ok(EpisodeId::from_uri(&uri_str)?.into_static().into())
         }
-        _ => anyhow::bail!("unexpected spotify_id {id:?}"),
+        _ => anyhow::bail!("unexpected spotify_uri {uri:?}"),
     }
 }
 
